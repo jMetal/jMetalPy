@@ -71,8 +71,10 @@ class EvolutionStrategy(EvolutionaryAlgorithm[S, R]):
 
     def reproduction(self, population: list[S]) -> list[S]:
         offspring_population = []
-        for solution in population:
-            for j in range(int(self.lambda_ / self.mu)):
+        children_per_parent, remainder = divmod(self.lambda_, self.mu)
+        for index, solution in enumerate(population):
+            child_count = children_per_parent + (index < remainder)
+            for _ in range(child_count):
                 new_solution = copy(solution)
                 offspring_population.append(self.mutation_operator.execute(new_solution))
 
