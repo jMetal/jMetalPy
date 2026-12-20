@@ -149,8 +149,9 @@ def hochberg(p_values: pd.DataFrame | np.ndarray, control: int | str) -> pd.Data
     comparison = []
     for i in range(k - 1):
         comparison.append(algorithms[control] + " vs " + algorithms[argsorted_pvals[i]])
-        aux = np.arange(k, i, -1).astype(np.uint8)
-        v = np.max(p_values[0, argsorted_pvals[aux - 1]] * (k - aux))
+        # Step-up procedure (Hochberg, 1988): minimum over j >= i of (m - j) * p(j), m = k - 1.
+        j = np.arange(i, k - 1)
+        v = np.min((k - 1 - j) * p_values[0, argsorted_pvals[j]])
         APVs[i, 0] = np.min([v, 1])
     return pd.DataFrame(data=APVs, index=comparison, columns=["Hochberg"])
 
