@@ -21,7 +21,7 @@ def bonferroni_dunn(p_values: pd.DataFrame | np.ndarray, control: int | str) -> 
         algorithms = np.array(["Alg%d" % alg for alg in range(p_values.shape[1])])
 
     if type(control) == str:
-        control = int(np.where(algorithms == control)[0])
+        control = int(np.where(algorithms == control)[0][0])
     if control is None:
         raise ValueError("Initialization ERROR. Incorrect value for control.")
 
@@ -57,7 +57,7 @@ def holland(p_values: pd.DataFrame | np.ndarray, control: int | str) -> pd.DataF
         algorithms = np.array(["Alg%d" % alg for alg in range(p_values.shape[1])])
 
     if type(control) == str:
-        control = int(np.where(algorithms == control)[0])
+        control = int(np.where(algorithms == control)[0][0])
     if control is None:
         raise ValueError("Initialization ERROR. Incorrect value for control.")
 
@@ -98,7 +98,7 @@ def finner(p_values: pd.DataFrame | np.ndarray, control: int | str) -> pd.DataFr
         algorithms = np.array(["Alg%d" % alg for alg in range(p_values.shape[1])])
 
     if type(control) == str:
-        control = int(np.where(algorithms == control)[0])
+        control = int(np.where(algorithms == control)[0][0])
     if control is None:
         raise ValueError("Initialization ERROR. Incorrect value for control.")
 
@@ -136,7 +136,7 @@ def hochberg(p_values: pd.DataFrame | np.ndarray, control: int | str) -> pd.Data
         algorithms = np.array(["Alg%d" % alg for alg in range(p_values.shape[1])])
 
     if type(control) == str:
-        control = int(np.where(algorithms == control)[0])
+        control = int(np.where(algorithms == control)[0][0])
     if control is None:
         raise ValueError("Initialization ERROR. Incorrect value for control.")
 
@@ -175,7 +175,7 @@ def li(p_values: pd.DataFrame | np.ndarray, control: int | str) -> pd.DataFrame:
         algorithms = np.array(["Alg%d" % alg for alg in range(p_values.shape[1])])
 
     if type(control) == str:
-        control = int(np.where(algorithms == control)[0])
+        control = int(np.where(algorithms == control)[0][0])
     if control is None:
         raise ValueError("Initialization ERROR. Incorrect value for control.")
 
@@ -218,7 +218,7 @@ def holm(p_values: pd.DataFrame | np.ndarray, control: int | str | None = None) 
         algorithms = np.array(["Alg%d" % alg for alg in range(p_values.shape[1])])
 
     if type(control) == str:
-        control = int(np.where(algorithms == control)[0])
+        control = int(np.where(algorithms == control)[0][0])
 
     if type(control) == int:
         k = p_values.shape[1]
