@@ -369,7 +369,9 @@ def friedman_aligned_ph_test(data, control=None, apv_procedure=None):
     avranks = np.mean(alignedRanks, axis=0)
 
     # Compute test statistics
-    aux = 1.0 / np.sqrt(k * (n_samples + 1) / 6.0)
+    # Kruskal-Wallis standard error of the difference of two mean aligned ranks (Dunn, 1964).
+    # Garcia et al. (2010), Eq. 21, prints sqrt(k (n + 1) / 6).
+    aux = 1.0 / np.sqrt(k * (n_samples * k + 1) / 6.0)
     if control is None:
         z = np.zeros((k, k))
         for i in range(k):
