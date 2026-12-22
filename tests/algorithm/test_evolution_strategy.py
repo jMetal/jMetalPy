@@ -167,6 +167,26 @@ class TestReproduction:
 
         assert len(offspring) == lambda_
 
+    @pytest.mark.parametrize(("mu", "lambda_", "elitist"), [(3, 5, False), (5, 2, True)])
+    def test_should_create_the_requested_offspring_count(
+        self,
+        sphere_problem: Sphere,
+        mutation: PolynomialMutation,
+        termination: StoppingByEvaluations,
+        mu: int,
+        lambda_: int,
+        elitist: bool,
+    ) -> None:
+        algorithm = _build_algorithm(
+            sphere_problem, mutation, termination, mu=mu, lambda_=lambda_, elitist=elitist
+        )
+        population = [sphere_problem.create_solution() for _ in range(mu)]
+
+        offspring = algorithm.reproduction(population)
+
+        assert len(offspring) == lambda_
+        assert all(child is not parent for child in offspring for parent in population)
+
     def test_should_one_child_per_parent_when_reproduction(
         self, sphere_problem, mutation, termination
     ) -> None:
