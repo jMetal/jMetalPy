@@ -26,7 +26,7 @@ def sign_test(data):
     """Given the results drawn from two algorithms/methods X and Y, the sign test analyses if
     there is a difference between X and Y.
 
-    .. note:: Null Hypothesis: Pr(X<Y)= 0.5
+    .. note:: Null Hypothesis: Pr(X<Y)= 0.5. Pairs with equal results (ties) are discarded.
 
     :param data: An (n x 2) array or DataFrame contaning the results. In data, each column represents an algorithm and, and each row a problem.
     :return p_value: The associated p-value from the binomial distribution.
@@ -44,17 +44,13 @@ def sign_test(data):
 
     # Compute the differences
     Z = X - Y
-    # Compute the number of pairs Z<0
+    # Compute the number of pairs Z<0 and Z>0. Ties (Z == 0) are discarded.
     Wminus = sum(Z < 0)
-    # If H_0 is true ---> W follows Binomial(n,0.5)
-    p_value_minus = 1 - binom.cdf(k=Wminus, p=0.5, n=n_perf)
-
-    # Compute the number of pairs Z>0
     Wplus = sum(Z > 0)
-    # If H_0 is true ---> W follows Binomial(n,0.5)
-    p_value_plus = 1 - binom.cdf(k=Wplus, p=0.5, n=n_perf)
-
-    p_value = 2 * min([p_value_minus, p_value_plus])
+    n_untied = Wminus + Wplus
+    # If H_0 is true ---> min(W-, W+) follows Binomial(n_untied, 0.5).
+    # The tail includes the observed count.
+    p_value = min(1.0, 2 * binom.cdf(k=min(Wminus, Wplus), n=n_untied, p=0.5))
 
     return pd.DataFrame(
         data=np.array([Wminus, Wplus, p_value]),
