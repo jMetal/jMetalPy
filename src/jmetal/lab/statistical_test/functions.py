@@ -1,4 +1,6 @@
-from scipy.stats import binom, chi2, f, norm
+import math
+
+from scipy.stats import binom, chi2, f, norm, rankdata
 
 from jmetal.lab.statistical_test.apv_procedures import *
 
@@ -7,37 +9,17 @@ def ranks(data: np.array, descending: bool = False) -> np.array:
     """Computes the rank of the elements in data.
 
     Args:
-        data: 2-D matrix.
+        data: 1-D or 2-D matrix.
         descending: If true, rank is sorted in descending order.
 
     Returns:
         A matrix of the same shape as ``data`` where entry `(i, j)` is the rank of the i-th row
         with respect to the j-th column.
     """
-    s = 0 if (descending is False) else 1
+    data = np.asarray(data, dtype=float)
 
-    # Compute ranks. (ranks[i][j] == rank of the i-th treatment on the j-th sample.)
-    if data.ndim == 2:
-        ranks = np.ones(data.shape)
-        for i in range(data.shape[0]):
-            values, indices, rep = np.unique(
-                (-1) ** s * np.sort((-1) ** s * data[i, :]),
-                return_index=True,
-                return_counts=True,
-            )
-            for j in range(data.shape[1]):
-                ranks[i, j] += indices[values == data[i, j]] + 0.5 * (rep[values == data[i, j]] - 1)
-        return ranks
-    elif data.ndim == 1:
-        ranks = np.ones((data.size,))
-        values, indices, rep = np.unique(
-            (-1) ** s * np.sort((-1) ** s * data),
-            return_index=True,
-            return_counts=True,
-        )
-        for i in range(data.size):
-            ranks[i] += indices[values == data[i]] + 0.5 * (rep[values == data[i]] - 1)
-        return ranks
+    # Ties receive the average of their ranks.
+    return rankdata(-data if descending else data, axis=-1)
 
 
 def sign_test(data):
@@ -150,7 +132,7 @@ def friedman_aligned_rank_test(data):
     diff = [data[:, j] - control for j in range(data.shape[1])]
     # rank diff
     alignedRanks = ranks(np.ravel(diff))
-    alignedRanks = np.reshape(alignedRanks, newshape=(n_samples, k), order="F")
+    alignedRanks = np.reshape(alignedRanks, (n_samples, k), order="F")
 
     # Compute statistic
     Rhat_i = np.sum(alignedRanks, axis=1)
@@ -212,8 +194,8 @@ def quade_test(data):
     B = np.sum(Salg**2) / float(n_samples)
 
     if A == B:
-        Fq = np.Inf
-        p_value = (1 / (np.math.factorial(k))) ** (n_samples - 1)
+        Fq = np.inf
+        p_value = (1 / (math.factorial(k))) ** (n_samples - 1)
     else:
         Fq = (n_samples - 1.0) * B / (A - B)
         p_value = 1 - f.cdf(Fq, k - 1, (k - 1) * (n_samples - 1))
@@ -296,7 +278,7 @@ def friedman_ph_test(data, control=None, apv_procedure=None):
         z += z.T
     else:
         if type(control) == str:
-            control = int(np.where(algorithms == control)[0])
+            control = int(np.where(algorithms == control)[0][0])
         z = np.zeros((1, k))
         for j in range(k):
             z[0, j] = abs(avranks[control] - avranks[j]) / aux
@@ -381,7 +363,7 @@ def friedman_aligned_ph_test(data, control=None, apv_procedure=None):
         diff[:, j] = data[:, j] - problemmean
 
     alignedRanks = ranks(np.ravel(diff))
-    alignedRanks = np.reshape(alignedRanks, newshape=(n_samples, k))
+    alignedRanks = np.reshape(alignedRanks, (n_samples, k))
 
     # Average ranks
     avranks = np.mean(alignedRanks, axis=0)
@@ -396,7 +378,7 @@ def friedman_aligned_ph_test(data, control=None, apv_procedure=None):
         z += z.T
     else:
         if type(control) == str:
-            control = int(np.where(algorithms == control)[0])
+            control = int(np.where(algorithms == control)[0][0])
         z = np.zeros((1, k))
         for j in range(k):
             z[0, j] = abs(avranks[control] - avranks[j]) * aux
@@ -497,7 +479,7 @@ def quade_ph_test(data, control=None, apv_procedure=None):
         z += z.T
     else:
         if type(control) == str:
-            control = int(np.where(algorithms == control)[0])
+            control = int(np.where(algorithms == control)[0][0])
         z = np.zeros((1, k))
         for j in range(k):
             z[0, j] = abs(avranks[control] - avranks[j]) * aux
