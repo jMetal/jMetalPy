@@ -115,6 +115,47 @@ class TestSMSEMOAReplacement:
         assert len(result) == len(solutions)
         assert all(s in solutions + offspring for s in result)
 
+    def test_should_keep_the_target_size_when_the_excess_spans_several_fronts(
+        self, replacement_2d, custom_float_solution_factory
+    ):
+        """Every solution is alone in its front here, so the two excess solutions cannot
+
+        both come from the last front: the last two fronts have to be left out.
+        """
+        solutions = [
+            custom_float_solution_factory(objectives=[1, 1]),
+            custom_float_solution_factory(objectives=[2, 2]),
+            custom_float_solution_factory(objectives=[3, 3]),
+        ]
+        offspring = [
+            custom_float_solution_factory(objectives=[4, 4]),
+            custom_float_solution_factory(objectives=[5, 5]),
+        ]
+
+        result = replacement_2d.replace(solutions, offspring)
+
+        assert result == solutions
+
+    def test_should_prune_the_first_front_that_does_not_fit(
+        self, replacement_2d, custom_float_solution_factory
+    ):
+        """The first front fits, the second one overflows and the third one is not needed."""
+        solutions = [
+            custom_float_solution_factory(objectives=[1, 1]),
+            custom_float_solution_factory(objectives=[2, 6]),
+            custom_float_solution_factory(objectives=[4, 4]),
+        ]
+        offspring = [
+            custom_float_solution_factory(objectives=[6, 2]),
+            custom_float_solution_factory(objectives=[7, 7]),
+        ]
+
+        result = replacement_2d.replace(solutions, offspring)
+
+        assert len(result) == len(solutions)
+        assert solutions[0] in result
+        assert offspring[1] not in result
+
     @pytest.mark.parametrize("n_identical", [2, 3, 5])
     def test_handles_identical_solutions(
         self, replacement_2d, custom_float_solution_factory, n_identical
