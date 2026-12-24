@@ -309,9 +309,9 @@ class SMSEMOAReplacement(Replacement[S]):
     """Replacement operator for the SMS-EMOA (S-Metric Selection Evolutionary Multiobjective Algorithm).
 
     This replacement operator combines the parent and offspring populations, ranks them
-    using non-dominated sorting, keeps every front except the last one whole, and prunes
-    the last front down to size by sorting it by hypervolume contribution and dropping the
-    worst-contributing solutions -- the same logic as
+    using non-dominated sorting, keeps whole fronts while they fit, and prunes the first
+    front that does not fit down to size by sorting it by hypervolume contribution and
+    dropping the worst-contributing solutions -- the same logic as
     `jmetal.algorithm.multiobjective.smsemoa.SMSEMOA.replacement`, generalized from
     "exactly one excess solution" (true when `offspring_population_size=1`, SMS-EMOA's
     usual steady-state configuration) to any number of excess solutions.
@@ -346,7 +346,7 @@ class SMSEMOAReplacement(Replacement[S]):
         """Replace solutions in the population with offspring solutions.
 
         This method combines the parent and offspring populations, ranks them using
-        non-dominated sorting, keeps every front but the last whole, and -- if the last
+        non-dominated sorting, keeps whole fronts while they fit, and -- if the next
         front doesn't fit entirely -- sorts it by hypervolume contribution (descending)
         and keeps only as many of its best-contributing solutions as needed to reach the
         size of `solution_list`. Contributions are computed once, over the whole
@@ -365,16 +365,17 @@ class SMSEMOAReplacement(Replacement[S]):
         joint_population = solution_list + offspring_list
         self.ranking.compute_ranking(joint_population)
 
-        num_subfronts = self.ranking.get_number_of_subfronts()
-        result: list[S] = []
-        for i in range(num_subfronts - 1):
-            result.extend(self.ranking.get_subfront(i))
-
-        last_front = list(self.ranking.get_subfront(num_subfronts - 1))
         target_size = len(solution_list)
+        result: list[S] = []
+        overflowing_front: list[S] = []
+        for i in range(self.ranking.get_number_of_subfronts()):
+            front = list(self.ranking.get_subfront(i))
+            if len(result) + len(front) > target_size:
+                overflowing_front = front
+                break
+            result.extend(front)
 
-        if len(result) + len(last_front) <= target_size:
-            result.extend(last_front)
+        if not overflowing_front:
             return result
 
         reference_point = (
@@ -383,10 +384,10 @@ class SMSEMOAReplacement(Replacement[S]):
         hv_estimator: HypervolumeContributionDensityEstimator[S] = (
             HypervolumeContributionDensityEstimator(reference_point=reference_point)
         )
-        hv_estimator.compute_density_estimator(last_front)
-        last_front.sort(key=lambda s: s.attributes["hv_contribution"], reverse=True)
+        hv_estimator.compute_density_estimator(overflowing_front)
+        overflowing_front.sort(key=lambda s: s.attributes["hv_contribution"], reverse=True)
 
         remaining_slots = target_size - len(result)
-        result.extend(last_front[:remaining_slots])
+        result.extend(overflowing_front[:remaining_slots])
 
         return result
