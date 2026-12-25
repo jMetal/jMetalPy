@@ -1244,7 +1244,7 @@ class RE91(FloatProblem):
 
         # Bounds for the first 7 variables
         self.lower_bound = [0.5, 0.45, 0.5, 0.5, 0.875, 0.4, 0.4]
-        self.upper_bound = [1.5, 1.35, 1.5, 1.5, 2.265, 1.2, 1.2]
+        self.upper_bound = [1.5, 1.35, 1.5, 1.5, 2.625, 1.2, 1.2]
 
         # Add bounds for the random variables (will be set during evaluation)
         self.lower_bound.extend([-float("inf")] * 4)
