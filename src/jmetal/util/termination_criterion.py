@@ -80,7 +80,8 @@ class StoppingByQualityIndicator(TerminationCriterion):
         self.quality_indicator = quality_indicator
         self.expected_value = expected_value
         self.degree = degree
-        self.value = 0.0
+        # Worst value, so the criterion is not met before the first update
+        self.value = float("inf") if quality_indicator.is_minimization else float("-inf")
 
     def update(self, *args, **kwargs):
         solutions = kwargs["SOLUTIONS"]
