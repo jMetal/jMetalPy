@@ -27,6 +27,13 @@ class TestStoppingByQualityIndicator:
 
         assert criterion.value == pytest.approx(value)
 
+    def test_should_accept_a_tuple_of_solutions(self):
+        criterion = StoppingByQualityIndicator(FitnessValue(), expected_value=0.5, degree=1.0)
+
+        criterion.update(SOLUTIONS=(make_solution([1.0, 1.5]), make_solution([1.5, 1.0])))
+
+        assert criterion.value == pytest.approx(1.25)
+
     def test_should_accept_the_solution_of_a_single_objective_algorithm(self):
         criterion = StoppingByQualityIndicator(FitnessValue(), expected_value=0.5, degree=1.0)
 

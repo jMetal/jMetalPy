@@ -5,6 +5,7 @@ import numpy as np
 
 from jmetal.core.observer import Observer
 from jmetal.core.quality_indicator import FitnessValue, QualityIndicator
+from jmetal.core.solution import Solution
 
 """
 .. module:: termination_criterion
@@ -88,7 +89,7 @@ class StoppingByQualityIndicator(TerminationCriterion):
 
         if solutions:
             # Single-objective algorithms report one solution
-            if not isinstance(solutions, list):
+            if isinstance(solutions, Solution):
                 solutions = [solutions]
             # FitnessValue reads the solutions, the other indicators a matrix of objectives
             if not isinstance(self.quality_indicator, FitnessValue):
