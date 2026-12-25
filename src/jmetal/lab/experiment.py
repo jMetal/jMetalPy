@@ -146,7 +146,7 @@ def generate_summary_from_experiment(
 
                             indicator.reference_front = np.array(reference_front)
                         else:
-                            logger.warning("Reference front not found at", reference_front_file)
+                            logger.warning("Reference front not found at %s", reference_front_file)
 
                     result = indicator.compute(
                         np.array([solutions[i].objectives for i in range(len(solutions))])
