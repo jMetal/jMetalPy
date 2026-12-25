@@ -944,7 +944,7 @@ class RE41(FloatProblem):
     problem suite", Applied Soft Computing, Vol. 89, 106078 (2020).
     DOI: https://doi.org/10.1016/j.asoc.2020.106078
 
-    This is a four-objective, unconstrained, discrete problem with 7 decision variables and 10 constraints.
+    This is a four-objective, unconstrained, continuous problem with 7 decision variables and 10 constraints.
     """
 
     def __init__(self):
@@ -964,13 +964,13 @@ class RE41(FloatProblem):
         return 0
 
     def evaluate(self, solution: FloatSolution) -> FloatSolution:
-        x1 = round(solution.variables[0])  # x_alpha
-        x2 = round(solution.variables[1])  # x_HA
-        x3 = round(solution.variables[2])  # x_OA
-        x4 = round(solution.variables[3])  # x_OPTT
-        x5 = round(solution.variables[4])  # x_alpha2
-        x6 = round(solution.variables[5])  # x_HA2
-        x7 = round(solution.variables[6])  # x_OA2
+        x1 = solution.variables[0]  # x_alpha
+        x2 = solution.variables[1]  # x_HA
+        x3 = solution.variables[2]  # x_OA
+        x4 = solution.variables[3]  # x_OPTT
+        x5 = solution.variables[4]  # x_alpha2
+        x6 = solution.variables[5]  # x_HA2
+        x7 = solution.variables[6]  # x_OA2
 
         # First objective (cost)
         solution.objectives[0] = (
