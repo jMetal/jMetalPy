@@ -50,6 +50,10 @@ class TestRE91:
 
         assert len(solution.objectives) == 9
 
+    def test_should_have_the_published_upper_bounds(self):
+        # RE9-7-1 in the supplementary file of Tanabe and Ishibuchi (2020)
+        assert RE91().upper_bound[:7] == [1.5, 1.35, 1.5, 1.5, 2.625, 1.2, 1.2]
+
     def test_should_create_solution_initialize_the_random_variables_to_zero(self):
         problem = RE91()
 
