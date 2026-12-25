@@ -1,8 +1,10 @@
 import threading
 from abc import ABC, abstractmethod
 
+import numpy as np
+
 from jmetal.core.observer import Observer
-from jmetal.core.quality_indicator import QualityIndicator
+from jmetal.core.quality_indicator import FitnessValue, QualityIndicator
 
 """
 .. module:: termination_criterion
@@ -84,6 +86,9 @@ class StoppingByQualityIndicator(TerminationCriterion):
         solutions = kwargs["SOLUTIONS"]
 
         if solutions:
+            # FitnessValue reads the solutions, the other indicators a matrix of objectives
+            if not isinstance(self.quality_indicator, FitnessValue):
+                solutions = np.array([s.objectives for s in solutions])
             self.value = self.quality_indicator.compute(solutions)
 
     @property
