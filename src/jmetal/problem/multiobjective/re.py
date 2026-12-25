@@ -247,8 +247,8 @@ class RE23(FloatProblem):
         return 0
 
     def evaluate(self, solution: FloatSolution) -> FloatSolution:
-        x1 = 0.0625 * round(solution.variables[0] / 0.0625)  # Round to nearest 0.0625
-        x2 = 0.0625 * round(solution.variables[1] / 0.0625)  # Round to nearest 0.0625
+        x1 = 0.0625 * round(solution.variables[0])  # Multiple of 0.0625
+        x2 = 0.0625 * round(solution.variables[1])  # Multiple of 0.0625
         x3 = solution.variables[2]
         x4 = solution.variables[3]
 
