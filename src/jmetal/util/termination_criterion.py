@@ -86,6 +86,9 @@ class StoppingByQualityIndicator(TerminationCriterion):
         solutions = kwargs["SOLUTIONS"]
 
         if solutions:
+            # Single-objective algorithms report one solution
+            if not isinstance(solutions, list):
+                solutions = [solutions]
             # FitnessValue reads the solutions, the other indicators a matrix of objectives
             if not isinstance(self.quality_indicator, FitnessValue):
                 solutions = np.array([s.objectives for s in solutions])
