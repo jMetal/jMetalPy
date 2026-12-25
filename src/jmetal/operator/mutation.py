@@ -437,11 +437,11 @@ class NonUniformMutation(Mutation[FloatSolution]):
 
     The mutation follows the formula::
 
-        delta(t, y) = y * (r * (1 - t/T)^b - 1)  if r <= 0.5
-        delta(t, y) = y * (1 - r * (1 - t/T)^b)  if r > 0.5
+        delta(t, y) = y * (1 - r^((1 - t/T)^b))
 
     where ``t`` is the current iteration, ``T`` is ``max_iterations``, ``b`` is the perturbation
-    index, ``r`` is a random number in [0, 1], and ``y`` is the variable's range.
+    index, ``r`` is a random number in [0, 1], and ``y`` is the signed distance to the upper or
+    the lower bound, each chosen with probability 0.5.
 
     The operator is particularly useful for:
     - Fine-tuning solutions in later generations
@@ -570,15 +570,7 @@ class NonUniformMutation(Mutation[FloatSolution]):
         r = self.rng.random()
         iter_frac = min(self.current_iteration / self.max_iterations, 1.0)
 
-        # Calculate mutation strength based on current iteration
-        delta = 1 - math.pow(iter_frac, 1 / (1 + b_mutation_parameter))
-
-        # Apply mutation in appropriate direction
-        if r <= 0.5:
-            return y * (math.pow(2 * r + (1 - 2 * r) * delta, 1 / (1 + b_mutation_parameter)) - 1)
-        return y * (
-            1 - math.pow(2 * (1 - r) + 2 * (r - 0.5) * delta, 1 / (1 + b_mutation_parameter))
-        )
+        return y * (1.0 - math.pow(r, math.pow(1.0 - iter_frac, b_mutation_parameter)))
 
     def get_name(self) -> str:
         """Get the name of the operator.
