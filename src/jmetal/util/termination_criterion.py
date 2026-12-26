@@ -1,8 +1,11 @@
 import threading
 from abc import ABC, abstractmethod
 
+import numpy as np
+
 from jmetal.core.observer import Observer
-from jmetal.core.quality_indicator import QualityIndicator
+from jmetal.core.quality_indicator import FitnessValue, QualityIndicator
+from jmetal.core.solution import Solution
 
 """
 .. module:: termination_criterion
@@ -78,12 +81,19 @@ class StoppingByQualityIndicator(TerminationCriterion):
         self.quality_indicator = quality_indicator
         self.expected_value = expected_value
         self.degree = degree
-        self.value = 0.0
+        # Worst value, so the criterion is not met before the first update
+        self.value = float("inf") if quality_indicator.is_minimization else float("-inf")
 
     def update(self, *args, **kwargs):
         solutions = kwargs["SOLUTIONS"]
 
         if solutions:
+            # Single-objective algorithms report one solution
+            if isinstance(solutions, Solution):
+                solutions = [solutions]
+            # FitnessValue reads the solutions, the other indicators a matrix of objectives
+            if not isinstance(self.quality_indicator, FitnessValue):
+                solutions = np.array([s.objectives for s in solutions])
             self.value = self.quality_indicator.compute(solutions)
 
     @property
