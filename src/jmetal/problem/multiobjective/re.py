@@ -1024,9 +1024,9 @@ class RE41(FloatProblem):
         g[8] = 9.9 - Vmbp
         g[9] = 15.7 - Vfd
 
-        # Convert constraints to violations (only count when g[i] > 0)
+        # Convert constraints to violations (only count when g[i] < 0)
         for i in range(self.number_of_original_constraints):
-            g[i] = max(0.0, g[i])
+            g[i] = max(0.0, -g[i])
 
         # Fourth objective (sum of constraint violations)
         solution.objectives[3] = sum(g)
@@ -1144,9 +1144,9 @@ class RE42(FloatProblem):
         KG = 1.0 + 0.52 * x_D
         constraint_funcs[8] = (KB + BMT - KG) - (0.07 * x_B)
 
-        # Convert constraints to violations (only count when constraint_funcs[i] > 0)
+        # Convert constraints to violations (only count when constraint_funcs[i] < 0)
         for i in range(self.number_of_original_constraints):
-            constraint_funcs[i] = max(0.0, constraint_funcs[i])
+            constraint_funcs[i] = max(0.0, -constraint_funcs[i])
 
         # Fourth objective (sum of constraint violations)
         solution.objectives[3] = sum(constraint_funcs)
@@ -1205,9 +1205,9 @@ class RE61(FloatProblem):
         g[5] = 2000 - (0.417 * x1 * x2 + 1721.26 * x3 - 136.54)
         g[6] = 550 - (0.164 / (x1 * x2) + 631.13 * x3 - 54.48)
 
-        # Convert constraints to violations (only count when g[i] > 0)
+        # Convert constraints to violations (only count when g[i] < 0)
         for i in range(self.number_of_original_constraints):
-            g[i] = max(0.0, g[i])
+            g[i] = max(0.0, -g[i])
 
         # Sixth objective (sum of constraint violations)
         solution.objectives[5] = sum(g)
