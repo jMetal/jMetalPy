@@ -132,6 +132,22 @@ class TestGenerateSummaryFromExperiment:
         assert indicator.reference_front is not None
         assert isinstance(indicator.reference_front, np.ndarray)
 
+    def test_should_warn_with_the_path_if_the_reference_front_is_missing(
+        self, experiment_layout, caplog
+    ):
+        input_dir, reference_fronts_dir = experiment_layout
+        reference_front = reference_fronts_dir / "ZDT1.pf"
+        indicator = GenerationalDistance(np.array([[0.0, 1.0], [1.0, 0.0]]))
+        reference_front.unlink()
+
+        generate_summary_from_experiment(
+            input_dir=str(input_dir),
+            quality_indicators=[indicator],
+            reference_fronts=str(reference_fronts_dir),
+        )
+
+        assert f"Reference front not found at {reference_front}" in caplog.text
+
     def test_should_write_a_summary_row_per_indicator_without_raising(
         self, experiment_layout
     ):
