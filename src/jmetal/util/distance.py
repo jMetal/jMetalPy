@@ -564,7 +564,7 @@ class CosineDistance(Distance):
         distance_result = 1.0 - cosine_similarity
 
         # Handle numerical precision for identical vectors (should be exactly 0)
-        if numpy.allclose(diff1, diff2, rtol=1e-15, atol=1e-15):
+        if numpy.array_equal(diff1, diff2):
             return 0.0
 
         return distance_result
