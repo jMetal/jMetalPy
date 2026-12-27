@@ -1,6 +1,7 @@
 import unittest
 
 import numpy as np
+import pytest
 
 from jmetal.util.distance import CosineDistance, EuclideanDistance
 
@@ -388,6 +389,36 @@ class CosineDistanceTestCases(unittest.TestCase):
         # Very large values
         result = distance.get_distance([1e10, 0.0], [0.0, 1e10])
         self.assertAlmostEqual(1.0, result, places=8)
+
+
+class TestCosineDistanceScaling:
+    @pytest.mark.parametrize("scale", [1.0, 1e-16])
+    @pytest.mark.parametrize("translated", [False, True])
+    @pytest.mark.parametrize("direction, expected", [([0.0, 1.0], 1.0), ([-1.0, 0.0], 2.0)])
+    def test_should_preserve_direction_at_small_scales(
+        self, scale: float, translated: bool, direction: list[float], expected: float
+    ) -> None:
+        """Orthogonal and opposite directions keep their distances under scaling and translation."""
+        reference = scale * np.array([1.0, -2.0]) if translated else np.zeros(2)
+        distance = CosineDistance(reference)
+        first = reference + scale * np.array([1.0, 0.0])
+        second = reference + scale * np.array(direction)
+
+        actual = distance.get_distance(first, second)
+        similarity = distance.get_similarity(first, second)
+
+        assert actual == pytest.approx(expected)
+        assert similarity == pytest.approx(1.0 - expected)
+
+    @pytest.mark.parametrize("point", [[0.1, 0.3], [1e-16, 3e-16], [-2.0, 5.0]])
+    def test_should_return_exact_zero_for_identical_vectors(self, point: list[float]) -> None:
+        """The identical-vector precision guard still returns exact zero."""
+        distance = CosineDistance([0.0, 0.0])
+
+        actual = distance.get_distance(point, point.copy())
+
+        assert actual == 0.0
+        assert distance.get_similarity(point, point.copy()) == 1.0
 
 
 if __name__ == "__main__":
