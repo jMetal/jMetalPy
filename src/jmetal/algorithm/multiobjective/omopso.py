@@ -4,7 +4,11 @@ from typing import TypeVar
 
 import numpy
 
-from jmetal.core.algorithm import ParticleSwarmOptimization, thread_rng_into_operators
+from jmetal.core.algorithm import (
+    ParticleSwarmOptimization,
+    set_particle_local_best,
+    thread_rng_into_operators,
+)
 from jmetal.core.problem import FloatProblem
 from jmetal.core.solution import FloatSolution
 from jmetal.operator.mutation import NonUniformMutation, UniformMutation
@@ -106,7 +110,7 @@ class OMOPSO(ParticleSwarmOptimization):
 
     def initialize_particle_best(self, swarm: list[FloatSolution]) -> None:
         for particle in swarm:
-            particle.attributes["local_best"] = copy(particle)
+            set_particle_local_best(particle)
 
     def initialize_velocity(self, swarm: list[FloatSolution]) -> None:
         for i in range(self.swarm_size):
@@ -165,7 +169,7 @@ class OMOPSO(ParticleSwarmOptimization):
         for i in range(self.swarm_size):
             flag = self.dominance_comparator.compare(swarm[i], swarm[i].attributes["local_best"])
             if flag != 1:
-                swarm[i].attributes["local_best"] = copy(swarm[i])
+                set_particle_local_best(swarm[i])
 
     def perturbation(self, swarm: list[FloatSolution]) -> None:
         self.non_uniform_mutation.set_current_iteration(self.evaluations / self.swarm_size)

@@ -6,6 +6,7 @@ including evolutionary algorithms and particle swarm optimization, with support
 for both single-objective and multi-objective optimization problems.
 """
 
+import copy
 import threading
 import time
 from abc import ABC, abstractmethod
@@ -47,6 +48,21 @@ def thread_rng_into_operators(rng: np.random.Generator | None, *operators) -> No
             operator.rng = rng
         elif hasattr(operator, "_rng") and operator._rng is None:
             operator._rng = rng
+
+
+def set_particle_local_best(particle: FloatSolution) -> None:
+    """Store a flat copy of a particle in its ``local_best`` attribute.
+
+    Removing any existing ``local_best`` entry from the snapshot prevents
+    repeated updates from forming an unbounded nested chain that triggers
+    ``RecursionError`` during pickling.
+
+    Args:
+        particle: Particle solution whose current state becomes its ``local_best``.
+    """
+    snapshot = copy.copy(particle)
+    snapshot.attributes.pop("local_best", None)
+    particle.attributes["local_best"] = snapshot
 
 
 @runtime_checkable

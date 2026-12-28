@@ -2,7 +2,8 @@ import pickle
 import threading
 
 from jmetal.algorithm.multiobjective.nsgaii import NSGAII
-from jmetal.core.algorithm import run_in_thread
+from jmetal.core.algorithm import run_in_thread, set_particle_local_best
+from jmetal.core.solution import FloatSolution
 from jmetal.operator import PolynomialMutation, SBXCrossover
 from jmetal.problem import ZDT1
 from jmetal.util.termination_criterion import StoppingByEvaluations
@@ -91,3 +92,22 @@ class TestRunInThread:
         thread.join()
 
         assert counter.calls == 1
+
+
+class TestSetParticleLocalBest:
+    def test_should_not_nest_prior_local_best_on_repeated_updates(self):
+        particle = FloatSolution([0.0, 0.0], [1.0, 1.0], 2)
+        particle.variables = [0.25, 0.75]
+        particle.objectives = [0.25, 0.5]
+        particle.attributes["custom"] = "keep"
+
+        set_particle_local_best(particle)
+        particle.variables = [0.1, 0.2]
+        particle.objectives = [0.1, 0.2]
+        set_particle_local_best(particle)
+
+        local_best = particle.attributes["local_best"]
+        assert local_best.variables == [0.1, 0.2]
+        assert local_best.objectives == [0.1, 0.2]
+        assert local_best.attributes["custom"] == "keep"
+        assert "local_best" not in local_best.attributes
