@@ -239,7 +239,6 @@ class MOEAD_DRA(MOEAD):
 
     def selection(self, population: list[S]):
         self.current_subproblem = self.order[self.current_order_index]
-        self.current_order_index += 1
         self.frequency[self.current_subproblem] += 1
 
         self.neighbor_type = self.choose_neighbor_type()
