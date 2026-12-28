@@ -9,6 +9,7 @@ from jmetal.algorithm.multiobjective.nsgaii import NSGAII
 from jmetal.core.operator import Crossover, Mutation, Selection
 from jmetal.core.problem import Problem
 from jmetal.util.comparator import Comparator, DominanceComparator
+from jmetal.util.constraint_handling import is_feasible
 from jmetal.util.evaluator import Evaluator, SequentialEvaluator
 from jmetal.util.generator import Generator, RandomGenerator
 from jmetal.util.ranking import FastNonDominatedRanking
@@ -121,13 +122,33 @@ def get_extreme_points(F, n_objs, ideal_point, extreme_points=None):
     return extreme_points
 
 
-def get_nadir_point(extreme_points, ideal_point, worst_point, worst_of_front, worst_of_population):
-    """Calculate the axis intersects for a set of individuals and its extremes (construct hyperplane)."""
+def get_nadir_point(
+    extreme_points: np.ndarray,
+    ideal_point: np.ndarray,
+    worst_point: np.ndarray,
+    worst_of_front: np.ndarray,
+    worst_of_population: np.ndarray,
+) -> np.ndarray:
+    """Estimate the nadir point from the hyperplane through the extreme points.
+
+    Args:
+        extreme_points: One extreme objective vector per axis.
+        ideal_point: Running minimum of each objective.
+        worst_point: Running maximum of each objective.
+        worst_of_front: Objective maxima on the first front.
+        worst_of_population: Objective maxima over the current normalization set.
+
+    Returns:
+        The nadir estimate, using front or population maxima for degenerate cases.
+    """
     try:
         # find the intercepts using gaussian elimination
         M = extreme_points - ideal_point
         b = np.ones(extreme_points.shape[1])
         plane = np.linalg.solve(M, b)
+        if np.any(plane == 0):
+            # A plane parallel to an axis has no finite intercept on that axis.
+            raise LinAlgError()
         intercepts = 1 / plane
 
         nadir_point = ideal_point + intercepts
@@ -290,6 +311,50 @@ class NSGAIII(NSGAII):
         self.ideal_point = np.full(self.problem.number_of_objectives(), np.inf)
         self.worst_point = np.full(self.problem.number_of_objectives(), -np.inf)
 
+    def _normalization_bounds(
+        self, fronts: list[list[S]], objectives: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Compute normalization bounds for the ranked candidates.
+
+        Infeasible solutions can fill remaining slots but must not update
+        the running bounds (Jain and Deb, Part II, doi:10.1109/TEVC.2013.2281534).
+
+        Args:
+            fronts: Ranked candidates through the splitting front.
+            objectives: Objective vectors in the order of the flattened fronts.
+
+        Returns:
+            The ideal and nadir points used for niche association.
+        """
+        first_front_size = len(fronts[0])
+        if self.problem.number_of_constraints():
+            feasible = [[s.objectives for s in front if is_feasible(s)] for front in fronts]
+            feasible = [front for front in feasible if front]
+            if not feasible:
+                # Break ties locally without carrying infeasible bounds into later generations.
+                return objectives.min(axis=0), objectives.max(axis=0)
+            objectives = np.concatenate(feasible, dtype=float)
+            first_front_size = len(feasible[0])
+
+        first_front = objectives[:first_front_size]
+        self.ideal_point = np.minimum(self.ideal_point, objectives.min(axis=0))
+        worst_of_population = objectives.max(axis=0)
+        self.worst_point = np.maximum(self.worst_point, worst_of_population)
+        self.extreme_points = get_extreme_points(
+            F=first_front,
+            n_objs=self.problem.number_of_objectives(),
+            ideal_point=self.ideal_point,
+            extreme_points=self.extreme_points,
+        )
+        nadir_point = get_nadir_point(
+            extreme_points=self.extreme_points,
+            ideal_point=self.ideal_point,
+            worst_point=self.worst_point,
+            worst_of_population=worst_of_population,
+            worst_of_front=first_front.max(axis=0),
+        )
+        return self.ideal_point, nadir_point
+
     def replacement(self, population: list[S], offspring_population: list[S]) -> list[S]:
         """Implements NSGA-III environmental selection based on reference points as described in:
 
@@ -298,42 +363,14 @@ class NSGAIII(NSGAII):
           Part I: Solving Problems With Box Constraints. IEEE Transactions on
           Evolutionary Computation, 18(4), 577–601. doi:10.1109/TEVC.2013.2281535.
         """
-        F = np.array([s.objectives for s in population])
-
-        # find or usually update the new ideal point - from feasible solutions
-        # note that we are assuming minimization here!
-        self.ideal_point = np.min(np.vstack((self.ideal_point, F)), axis=0)
-        self.worst_point = np.max(np.vstack((self.worst_point, F)), axis=0)
-
-        # calculate the fronts of the population
         ranking: FastNonDominatedRanking = FastNonDominatedRanking(self.dominance_comparator)
         ranking.compute_ranking(population + offspring_population, k=self.population_size)
+        fronts = ranking.ranked_sublists
 
-        fronts, non_dominated = ranking.ranked_sublists, ranking.get_subfront(0)
-
-        # find the extreme points for normalization
-        self.extreme_points = get_extreme_points(
-            F=np.array([s.objectives for s in non_dominated]),
-            n_objs=self.problem.number_of_objectives(),
-            ideal_point=self.ideal_point,
-            extreme_points=self.extreme_points,
-        )
-
-        # find the intercepts for normalization and do backup if gaussian elimination fails
-        worst_of_population = np.max(F, axis=0)
-        worst_of_front = np.max(np.array([s.objectives for s in non_dominated]), axis=0)
-
-        nadir_point = get_nadir_point(
-            extreme_points=self.extreme_points,
-            ideal_point=self.ideal_point,
-            worst_point=self.worst_point,
-            worst_of_population=worst_of_population,
-            worst_of_front=worst_of_front,
-        )
-
-        #  consider only the population until we come to the splitting front
-        pop: np.ndarray = np.concatenate(ranking.ranked_sublists)
-        F = np.array([s.objectives for s in pop])
+        # The normalization set S_t includes offspring through the splitting front.
+        pop: np.ndarray = np.concatenate(fronts)
+        F: np.ndarray = np.array([s.objectives for s in pop], dtype=float)
+        ideal_point, nadir_point = self._normalization_bounds(fronts, F)
 
         # update the front indices for the current population
         counter = 0
@@ -347,7 +384,7 @@ class NSGAIII(NSGAII):
         niche_of_individuals, dist_to_niche = associate_to_niches(
             F=F,
             niches=self.reference_directions,
-            ideal_point=self.ideal_point,
+            ideal_point=ideal_point,
             nadir_point=nadir_point,
         )
 
