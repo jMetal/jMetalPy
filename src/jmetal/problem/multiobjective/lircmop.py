@@ -184,7 +184,7 @@ class LIRCMOP5(FloatProblem):
         x = solution.variables
 
         solution.objectives[0] = x[0] + 10 * self.g1(x) + 0.7057
-        solution.objectives[1] = 1 - sqrt(x[0]) + 10 * self.g2(x) + 7057
+        solution.objectives[1] = 1 - sqrt(x[0]) + 10 * self.g2(x) + 0.7057
 
         self.evaluate_constraints(solution)
 
@@ -224,14 +224,14 @@ class LIRCMOP5(FloatProblem):
     def g1(self, x: [float]) -> float:
         result = 0
         for i in range(2, self.number_of_variables(), 2):
-            result += pow(x[i] - sin(0.5 * i / len(x) * pi * x[0]), 2.0)
+            result += pow(x[i] - sin(0.5 * (i + 1) / len(x) * pi * x[0]), 2.0)
 
         return result
 
     def g2(self, x: [float]) -> float:
         result = 0
         for i in range(1, self.number_of_variables(), 2):
-            result += pow(x[i] - cos(0.5 * i / len(x) * pi * x[0]), 2.0)
+            result += pow(x[i] - cos(0.5 * (i + 1) / len(x) * pi * x[0]), 2.0)
 
         return result
 
@@ -253,7 +253,7 @@ class LIRCMOP6(LIRCMOP5):
         x = solution.variables
 
         solution.objectives[0] = x[0] + 10 * self.g1(x) + 0.7057
-        solution.objectives[1] = 1 - x[0] * x[0] + 10 * self.g2(x) + 7057
+        solution.objectives[1] = 1 - x[0] * x[0] + 10 * self.g2(x) + 0.7057
 
         self.evaluate_constraints(solution)
 
@@ -304,6 +304,9 @@ class LIRCMOP7(LIRCMOP5):
     def __init__(self, number_of_variables: int = 30):
         super().__init__(number_of_variables)
 
+    def number_of_constraints(self) -> int:
+        return 3
+
     def evaluate_constraints(self, solution: FloatSolution) -> FloatSolution:
         constraints = [0.0 for _ in range(self.number_of_constraints())]
 
@@ -348,6 +351,9 @@ class LIRCMOP8(LIRCMOP6):
 
     def __init__(self, number_of_variables: int = 30):
         super().__init__(number_of_variables)
+
+    def number_of_constraints(self) -> int:
+        return 3
 
     def evaluate_constraints(self, solution: FloatSolution) -> FloatSolution:
         constraints = [0.0 for _ in range(self.number_of_constraints())]
@@ -394,11 +400,14 @@ class LIRCMOP9(LIRCMOP8):
     def __init__(self, number_of_variables: int = 30):
         super().__init__(number_of_variables)
 
+    def number_of_constraints(self) -> int:
+        return 2
+
     def evaluate(self, solution: FloatSolution) -> FloatSolution:
         x = solution.variables
 
         solution.objectives[0] = 1.7057 * x[0] * (10 * self.g1(x) + 1)
-        solution.objectives[1] = 1.7957 * (1 - x[0] * x[0]) * (10 * self.g2(x) + 1)
+        solution.objectives[1] = 1.7057 * (1 - x[0] * x[0]) * (10 * self.g2(x) + 1)
 
         self.evaluate_constraints(solution)
 
@@ -408,15 +417,16 @@ class LIRCMOP9(LIRCMOP8):
         x = solution.variables
         constraints = [0.0 for _ in range(self.number_of_constraints())]
 
+        alpha = 0.25 * pi
         theta = -0.25 * pi
         n = 4.0
         f0 = solution.objectives[0]
         f1 = solution.objectives[1]
 
         constraints[0] = (
-            f0 * sin(theta)
-            + f1 * cos(theta)
-            - sin(n * pi * (f0 * cos(theta) - f1 * sin(theta)))
+            f0 * sin(alpha)
+            + f1 * cos(alpha)
+            - sin(n * pi * (f0 * cos(alpha) - f1 * sin(alpha)))
             - 2
         )
 
@@ -450,11 +460,14 @@ class LIRCMOP10(LIRCMOP8):
     def __init__(self, number_of_variables: int = 30):
         super().__init__(number_of_variables)
 
+    def number_of_constraints(self) -> int:
+        return 2
+
     def evaluate(self, solution: FloatSolution) -> FloatSolution:
         x = solution.variables
 
         solution.objectives[0] = 1.7057 * x[0] * (10 * self.g1(x) + 1)
-        solution.objectives[1] = 1.7957 * (1 - sqrt(x[0])) * (10 * self.g2(x) + 1)
+        solution.objectives[1] = 1.7057 * (1 - sqrt(x[0])) * (10 * self.g2(x) + 1)
 
         self.evaluate_constraints(solution)
 
@@ -463,15 +476,16 @@ class LIRCMOP10(LIRCMOP8):
     def evaluate_constraints(self, solution: FloatSolution) -> FloatSolution:
         constraints = [0.0 for _ in range(self.number_of_constraints())]
 
+        alpha = 0.25 * pi
         theta = -0.25 * pi
         n = 4.0
         f0 = solution.objectives[0]
         f1 = solution.objectives[1]
 
         constraints[0] = (
-            f0 * sin(theta)
-            + f1 * cos(theta)
-            - sin(n * pi * (f0 * cos(theta) - f1 * sin(theta)))
+            f0 * sin(alpha)
+            + f1 * cos(alpha)
+            - sin(n * pi * (f0 * cos(alpha) - f1 * sin(alpha)))
             - 1
         )
 
@@ -508,15 +522,16 @@ class LIRCMOP11(LIRCMOP10):
     def evaluate_constraints(self, solution: FloatSolution) -> FloatSolution:
         constraints = [0.0 for _ in range(self.number_of_constraints())]
 
+        alpha = 0.25 * pi
         theta = -0.25 * pi
         n = 4.0
         f0 = solution.objectives[0]
         f1 = solution.objectives[1]
 
         constraints[0] = (
-            f0 * sin(theta)
-            + f1 * cos(theta)
-            - sin(n * pi * (f0 * cos(theta) - f1 * sin(theta)))
+            f0 * sin(alpha)
+            + f1 * cos(alpha)
+            - sin(n * pi * (f0 * cos(alpha) - f1 * sin(alpha)))
             - 2.1
         )
 
@@ -553,15 +568,16 @@ class LIRCMOP12(LIRCMOP9):
     def evaluate_constraints(self, solution: FloatSolution) -> FloatSolution:
         constraints = [0.0 for _ in range(self.number_of_constraints())]
 
+        alpha = 0.25 * pi
         theta = -0.25 * pi
         n = 4.0
         f0 = solution.objectives[0]
         f1 = solution.objectives[1]
 
         constraints[0] = (
-            f0 * sin(theta)
-            + f1 * cos(theta)
-            - sin(n * pi * (f0 * cos(theta) - f1 * sin(theta)))
+            f0 * sin(alpha)
+            + f1 * cos(alpha)
+            - sin(n * pi * (f0 * cos(alpha) - f1 * sin(alpha)))
             - 2.5
         )
 
@@ -595,8 +611,8 @@ class LIRCMOP13(FloatProblem):
     def __init__(self, number_of_variables: int = 30):
         super().__init__()
 
-        self.obj_directions = [self.MINIMIZE, self.MINIMIZE]
-        self.obj_labels = ["f(x)", "f(y)"]
+        self.obj_directions = [self.MINIMIZE, self.MINIMIZE, self.MINIMIZE]
+        self.obj_labels = ["f(x)", "f(y)", "f(z)"]
 
         self.lower_bound = [0.0 for _ in range(number_of_variables)]
         self.upper_bound = [1.0 for _ in range(number_of_variables)]
@@ -610,9 +626,9 @@ class LIRCMOP13(FloatProblem):
     def evaluate(self, solution: FloatSolution) -> FloatSolution:
         x = solution.variables
 
-        solution.objectives[0] = (1.7057 + self.g1(x)) * cos(0.5 * pi * x[0]) * cos(0.5 * pi + x[1])
-        solution.objectives[1] = (1.7057 + self.g1(x)) * cos(0.5 * pi * x[0]) * sin(0.5 * pi + x[1])
-        solution.objectives[2] = (1.7057 + self.g1(x)) * sin(0.5 * pi + x[0])
+        solution.objectives[0] = (1.7057 + self.g1(x)) * cos(0.5 * pi * x[0]) * cos(0.5 * pi * x[1])
+        solution.objectives[1] = (1.7057 + self.g1(x)) * cos(0.5 * pi * x[0]) * sin(0.5 * pi * x[1])
+        solution.objectives[2] = (1.7057 + self.g1(x)) * sin(0.5 * pi * x[0])
 
         self.evaluate_constraints(solution)
 
@@ -632,7 +648,7 @@ class LIRCMOP13(FloatProblem):
 
     def g1(self, x: [float]) -> float:
         result = 0
-        for i in range(2, self.number_of_variables(), 2):
+        for i in range(2, self.number_of_variables()):
             result += 10 * pow(x[i] - 0.5, 2.0)
 
         return result
