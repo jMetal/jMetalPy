@@ -85,13 +85,33 @@ class FDA1(FDA):
 
 
 class FDA2(FDA):
-    """Problem FDA2
+    """Problem FDA2 of Farina, Deb and Amato, https://doi.org/10.1109/TEVC.2004.831456.
 
-    .. note:: Bi-objective dynamic unconstrained problem. The default number of variables is 31.
+    The front swings from convex to nonconvex::
+
+        f_1 = x_1,  f_2 = g * h,  g = 1 + sum_{x_i in x_II} x_i^2
+        h = 1 - (f_1 / g)^(1 / (H + sum_{x_i in x_III} (x_i - H)^2))
+        H = 0.75 + 0.7 * sin(0.5 * pi * t)
+
+    x_II are the variables x_2, ..., x_{1 + (n - 1) / 2} and x_III the rest.
+
+    .. note:: Bi-objective dynamic unconstrained problem. The default number of variables is 31,
+       so that x_II and x_III have 15 variables each. See `FDA2Mod` for the redesign of this
+       problem.
     """
 
     def __init__(self, number_of_variables: int = 31):
-        """:param number_of_variables: Number of decision variables of the problem."""
+        """Create the problem.
+
+        Args:
+            number_of_variables: Number of decision variables of the problem, at least 3.
+
+        Raises:
+            ValueError: If there are fewer than 3 variables.
+        """
+        if number_of_variables < 3:
+            raise ValueError(f"FDA2 needs at least 3 variables ({number_of_variables})")
+
         super().__init__()
         self.obj_directions = [self.MINIMIZE, self.MINIMIZE]
         self.obj_labels = ["f(x)", "f(y)"]
@@ -108,26 +128,94 @@ class FDA2(FDA):
         return 0
 
     def evaluate(self, solution: FloatSolution) -> FloatSolution:
-        g = self.__eval_g(solution, 1, len(solution.variables))
-        h = self.__eval_h(solution.variables[0], g)
+        first_of_x_iii = 1 + (len(solution.variables) - 1) // 2
+        f = solution.variables[0]
+        g = 1.0 + sum([pow(v, 2) for v in solution.variables[1:first_of_x_iii]])
+        h = self.__eval_h(f, g, solution.variables[first_of_x_iii:])
 
-        solution.objectives[0] = solution.variables[0]
-        solution.objectives[1] = h * g
+        solution.objectives[0] = f
+        solution.objectives[1] = g * h
 
         return solution
 
-    def __eval_g(self, solution: FloatSolution, lower_limit: int, upper_limit: int):
-        g = sum([pow(v, 2) for v in solution.variables[lower_limit:upper_limit]])
-        g += 1.0 + sum([pow(v + 1.0, 2.0) for v in solution.variables[upper_limit:]])
+    def __eval_h(self, f: float, g: float, x_iii: list[float]) -> float:
+        ht = 0.75 + 0.7 * sin(0.5 * pi * self.time)
+        exponent = 1.0 / (ht + sum([pow(v - ht, 2) for v in x_iii]))
+
+        return 1.0 - pow(f / g, exponent)
+
+    def name(self):
+        return "FDA2"
+
+
+class FDA2Mod(FDA):
+    """Problem FDA2mod of Mehnen, Wagner and Rudolph, "Evolutionary Optimization of Dynamic
+    Multiobjective Test Functions", 2006.
+
+    A redesign of `FDA2` in which the front changes from convex to concave whatever the
+    values of the variables::
+
+        f_1 = x_1,  f_2 = g * h,  g = 1 + sum_{x_i in x_II} x_i^2 + sum_{x_i in x_III} (x_i + 1)^2
+        h = 1 - (f_1 / g)^H,  H = 0.2 + 4.8 * t^2
+
+    x_II are the variables x_2, ..., x_{1 + n / 2} and x_III the rest. H is not periodic: it grows
+    with t.
+
+    .. note:: Bi-objective dynamic unconstrained problem. The default number of variables is 31.
+       This is the problem that jMetal called FDA2 up to version 7.11.
+    """
+
+    def __init__(self, number_of_variables: int = 31):
+        """Create the problem.
+
+        Args:
+            number_of_variables: Number of decision variables of the problem, at least 3.
+
+        Raises:
+            ValueError: If there are fewer than 3 variables.
+        """
+        if number_of_variables < 3:
+            raise ValueError(f"FDA2Mod needs at least 3 variables ({number_of_variables})")
+
+        super().__init__()
+        self.obj_directions = [self.MINIMIZE, self.MINIMIZE]
+        self.obj_labels = ["f(x)", "f(y)"]
+
+        self.lower_bound = number_of_variables * [-1.0]
+        self.upper_bound = number_of_variables * [1.0]
+        self.lower_bound[0] = 0.0
+        self.upper_bound[0] = 1.0
+
+    def number_of_objectives(self) -> int:
+        return len(self.obj_directions)
+
+    def number_of_constraints(self) -> int:
+        return 0
+
+    def evaluate(self, solution: FloatSolution) -> FloatSolution:
+        f = solution.variables[0]
+        g = self.__eval_g(solution)
+        h = self.__eval_h(f, g)
+
+        solution.objectives[0] = f
+        solution.objectives[1] = g * h
+
+        return solution
+
+    def __eval_g(self, solution: FloatSolution) -> float:
+        first_of_x_iii = 1 + len(solution.variables) // 2
+        g = 1.0 + sum([pow(v, 2) for v in solution.variables[1:first_of_x_iii]])
+        g += sum([pow(v + 1.0, 2) for v in solution.variables[first_of_x_iii:]])
 
         return g
 
     def __eval_h(self, f: float, g: float) -> float:
-        ht = 0.2 + 4.8 * pow(self.time, 2.0)
+        ht = 0.2 + 4.8 * pow(self.time, 2)
+
         return 1.0 - pow(f / g, ht)
 
     def name(self):
-        return "FDA2"
+        return "FDA2Mod"
 
 
 class FDA3(FDA):
