@@ -157,8 +157,9 @@ class DynamicNSGAII(NSGAII[S, R], DynamicAlgorithm):
 
     def update_progress(self):
         if self.problem.the_problem_has_changed():
-            self.restart()
+            # Cleared first so that a change during the restart is not lost
             self.problem.clear_changed()
+            self.restart()
 
         observable_data = self.observable_data()
         self.observable.notify_all(**observable_data)
