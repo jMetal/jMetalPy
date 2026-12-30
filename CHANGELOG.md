@@ -10,6 +10,15 @@
   * Fixed `DynamicGDE3` keeping the objectives of its population after a change in the problem.
     Earlier results of `DynamicGDE3` aren't comparable.
   * Fixed `PlotFrontToFileObserver` failing with dynamic problems.
+  * The FDA problems are marked as changed only when their time changes, not every time the
+    counter is updated. `DynamicSMPSO` no longer restarts its swarm needlessly, so its earlier
+    results with a `TimeCounter` aren't comparable.
+  * Fixed the dynamic algorithms losing a change that happens while they restart.
+  * Fixed the dynamic algorithms finishing a front per iteration with `StoppingByTime`: the time
+    limit now applies to each front.
+  * Fixed `TimeCounter` sharing its observers among instances and keeping the program running.
+  * Fixed `DynamicSMPSO` losing the configuration of the archive of leaders when it restarts.
+    Added `BoundedArchive.clear()`.
 * [1.10.0] (2026-11-05)
   * Fixed Knapsack and ZDT5 initializing solutions with all bits false instead of their
     sampled random bits. Knapsack also supports an empty bit vector.
