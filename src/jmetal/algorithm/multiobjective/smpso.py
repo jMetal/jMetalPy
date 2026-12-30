@@ -276,7 +276,7 @@ class DynamicSMPSO(SMPSO, DynamicAlgorithm):
         self.solutions = self.create_initial_solutions()
         self.solutions = self.evaluate(self.solutions)
 
-        self.leaders.__init__(self.leaders.maximum_size)
+        self.leaders.clear()
 
         self.initialize_velocity(self.solutions)
         self.initialize_particle_best(self.solutions)

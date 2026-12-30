@@ -76,6 +76,15 @@ class BoundedArchive(Archive[S]):
         )
         self.solution_list = self.non_dominated_solution_archive.solution_list
 
+    def clear(self) -> None:
+        """Remove all the solutions, keeping the configuration of the archive.
+
+        The list of solutions is replaced instead of emptied, so a list obtained before the call
+        does not change.
+        """
+        self.non_dominated_solution_archive.solution_list = []
+        self.solution_list = self.non_dominated_solution_archive.solution_list
+
     def compute_density_estimator(self):
         self.density_estimator.compute_density_estimator(self.solution_list)
 
