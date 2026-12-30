@@ -10,9 +10,12 @@ from jmetal.core.observer import Observer
 from jmetal.operator.crossover import SBXCrossover
 from jmetal.operator.mutation import PolynomialMutation
 from jmetal.problem.multiobjective.fda import FDA1, FDA2, FDA3, FDA4, FDA5, FDA2Mod
-from jmetal.util.archive import CrowdingDistanceArchive
+from jmetal.util.archive import (
+    CrowdingDistanceArchive,
+    CrowdingDistanceArchiveWithReferencePoint,
+)
 from jmetal.util.observer import PlotFrontToFileObserver, WriteFrontToFileObserver
-from jmetal.util.termination_criterion import StoppingByEvaluations
+from jmetal.util.termination_criterion import StoppingByEvaluations, StoppingByTime
 
 POPULATION_SIZE = 20
 MAX_EVALUATIONS = 200
@@ -82,6 +85,12 @@ def dynamic_gde3(problem):
     )
 
 
+def start(algorithm) -> None:
+    """Take the steps of run() previous to the main loop."""
+    algorithm.solutions = algorithm.evaluate(algorithm.create_initial_solutions())
+    algorithm.init_progress()
+
+
 @pytest.mark.parametrize("build_algorithm", [dynamic_nsgaii, dynamic_smpso, dynamic_gde3])
 class TestDynamicAlgorithms:
     @pytest.mark.parametrize("problem_class", [FDA1, FDA2, FDA2Mod, FDA3, FDA4, FDA5])
@@ -117,3 +126,50 @@ class TestDynamicAlgorithms:
 
         assert len(list((tmp_path / "fronts").iterdir())) == 2
         assert list((tmp_path / "plots").iterdir())
+
+    def test_should_attend_a_change_that_happens_during_a_restart(
+        self, build_algorithm, monkeypatch
+    ):
+        problem = FDA2()
+        problem.update(COUNTER=0)
+        algorithm = build_algorithm(problem)
+        start(algorithm)
+        restart = algorithm.restart
+
+        def restart_while_the_problem_changes():
+            restart()
+            problem.update(COUNTER=2 * COUNTER_OF_NEW_TIME)
+
+        monkeypatch.setattr(algorithm, "restart", restart_while_the_problem_changes)
+        problem.update(COUNTER=COUNTER_OF_NEW_TIME)
+
+        algorithm.update_progress()
+
+        assert problem.the_problem_has_changed()
+
+    def test_should_give_the_whole_time_limit_to_each_front(self, build_algorithm):
+        algorithm = build_algorithm(FDA2())
+        algorithm.termination_criterion = StoppingByTime(max_seconds=1000)
+        algorithm.observable.register(algorithm.termination_criterion)
+        start(algorithm)
+        algorithm.start_computing_time = 0
+        algorithm.update_progress()
+        assert algorithm.termination_criterion.is_met
+
+        algorithm.stopping_condition_is_met()
+        algorithm.update_progress()
+
+        assert not algorithm.termination_criterion.is_met
+
+
+class TestDynamicSMPSO:
+    def test_should_keep_the_configuration_of_the_leaders_after_a_restart(self):
+        problem = FDA2()
+        algorithm = dynamic_smpso(problem)
+        algorithm.leaders = CrowdingDistanceArchiveWithReferencePoint(POPULATION_SIZE, [0.5, 0.5])
+        start(algorithm)
+
+        algorithm.restart()
+
+        assert algorithm.leaders.get_reference_point() == [0.5, 0.5]
+        assert algorithm.leaders.size() > 0

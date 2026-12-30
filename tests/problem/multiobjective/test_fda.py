@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from jmetal.problem.multiobjective.fda import FDA2, FDA3, FDA5, FDA2Mod
+from jmetal.problem.multiobjective.fda import FDA1, FDA2, FDA3, FDA5, FDA2Mod
 
 TIMES = [0.0, 0.3, 0.5, 1.0]
 REFERENCE_VALUES = Path(__file__).parent / "fda2_reference_values.csv"
@@ -36,6 +36,26 @@ def evaluate_optimal_solution(problem, time: float, position: list[float]) -> li
     size = problem.number_of_variables() - len(position)
     solution.variables = position + [distance] * size
     return problem.evaluate(solution).objectives
+
+
+class TestFDAUpdate:
+    @pytest.mark.parametrize("counter, changed", [(4, False), (5, True), (9, True)])
+    def test_should_be_marked_as_changed_only_when_the_time_changes(self, counter, changed):
+        problem = FDA1()
+        problem.update(COUNTER=0)
+        problem.clear_changed()
+
+        problem.update(COUNTER=counter)
+
+        assert problem.the_problem_has_changed() is changed
+
+    def test_should_keep_a_pending_change_when_the_time_does_not_change_again(self):
+        problem = FDA1()
+        problem.update(COUNTER=5)
+
+        problem.update(COUNTER=6)
+
+        assert problem.the_problem_has_changed()
 
 
 class TestFDA2:
