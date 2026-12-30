@@ -1,3 +1,4 @@
+import time
 from typing import TypeVar
 
 import numpy as np
@@ -151,8 +152,9 @@ class DynamicGDE3(GDE3, DynamicAlgorithm):
 
     def update_progress(self):
         if self.problem.the_problem_has_changed():
-            self.restart()
+            # Cleared first so that a change during the restart is not lost
             self.problem.clear_changed()
+            self.restart()
 
         observable_data = self.observable_data()
         self.observable.notify_all(**observable_data)
@@ -165,6 +167,7 @@ class DynamicGDE3(GDE3, DynamicAlgorithm):
             observable_data["TERMINATION_CRITERIA_IS_MET"] = True
             self.observable.notify_all(**observable_data)
 
+            self.start_computing_time = time.time()
             self.restart()
             self.init_progress()
 
