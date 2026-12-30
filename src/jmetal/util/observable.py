@@ -36,9 +36,15 @@ class DefaultObservable(Observable):
 
 
 class TimeCounter(threading.Thread):
-    def __init__(self, delay: int, observable: Observable = DefaultObservable()):
-        super().__init__()
-        self.observable = observable
+    def __init__(self, delay: float, observable: Observable | None = None):
+        """Notify an increasing counter periodically, until the program ends.
+
+        Args:
+            delay: Seconds between notifications.
+            observable: Observable that receives the counter. By default, a new one.
+        """
+        super().__init__(daemon=True)
+        self.observable = observable if observable is not None else DefaultObservable()
         self.delay = delay
 
     def run(self):
