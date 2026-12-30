@@ -147,7 +147,7 @@ class DynamicGDE3(GDE3, DynamicAlgorithm):
         self.completed_iterations = 0
 
     def restart(self) -> None:
-        pass
+        self.solutions = self.evaluate(self.solutions)
 
     def update_progress(self):
         if self.problem.the_problem_has_changed():
@@ -162,6 +162,7 @@ class DynamicGDE3(GDE3, DynamicAlgorithm):
     def stopping_condition_is_met(self):
         if self.termination_criterion.is_met:
             observable_data = self.observable_data()
+            observable_data["TERMINATION_CRITERIA_IS_MET"] = True
             self.observable.notify_all(**observable_data)
 
             self.restart()

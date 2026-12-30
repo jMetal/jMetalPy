@@ -1,5 +1,15 @@
 # Changelog
 
+* [Unreleased]
+  * Fixed FDA2, which matched neither the original problem nor its redesign because one group of
+    variables was always empty. `FDA2` is now the problem of Farina, Deb and Amato, and the new
+    `FDA2Mod` is the redesign of Mehnen, Wagner and Rudolph, as in jMetal. Earlier results on
+    FDA2 aren't comparable with those of either problem.
+  * Fixed `DynamicSMPSO` and `DynamicGDE3` not telling the observers that a front is complete, so
+    `WriteFrontToFileObserver` and `PlotFrontToFileObserver` never saved any.
+  * Fixed `DynamicGDE3` keeping the objectives of its population after a change in the problem.
+    Earlier results of `DynamicGDE3` aren't comparable.
+  * Fixed `PlotFrontToFileObserver` failing with dynamic problems.
 * [1.10.0] (2026-11-05)
   * Fixed Knapsack and ZDT5 initializing solutions with all bits false instead of their
     sampled random bits. Knapsack also supports an empty bit vector.

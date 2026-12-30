@@ -172,7 +172,7 @@ class PlotFrontToFileObserver(Observer):
                             self.fronts += solutions
                             self.plot_front.plot(
                                 [self.fronts],
-                                label=problem.get_name(),
+                                label=problem.name(),
                                 filename=f"{self.directory}/front-{evaluations}",
                             )
                         self.counter += 1

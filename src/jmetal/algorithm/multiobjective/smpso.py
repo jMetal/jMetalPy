@@ -298,7 +298,7 @@ class DynamicSMPSO(SMPSO, DynamicAlgorithm):
     def stopping_condition_is_met(self):
         if self.termination_criterion.is_met:
             observable_data = self.observable_data()
-            observable_data["termination_criterion_is_met"] = True
+            observable_data["TERMINATION_CRITERIA_IS_MET"] = True
             self.observable.notify_all(**observable_data)
 
             self.restart()
