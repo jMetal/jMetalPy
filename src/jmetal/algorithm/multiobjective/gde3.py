@@ -147,7 +147,7 @@ class DynamicGDE3(GDE3, DynamicAlgorithm):
         self.completed_iterations = 0
 
     def restart(self) -> None:
-        pass
+        self.solutions = self.evaluate(self.solutions)
 
     def update_progress(self):
         if self.problem.the_problem_has_changed():
