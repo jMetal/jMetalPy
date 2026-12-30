@@ -15,6 +15,7 @@ from jmetal.operator.mutation import (
     BitFlipMutation,
     CompositeMutation,
     IntegerPolynomialMutation,
+    NonUniformMutation,
     PolynomialMutation,
 )
 from jmetal.util.ckecking import (
@@ -217,3 +218,31 @@ class TestCompositeMutation:
     def test_should_raise_exception_for_empty_mutation_list(self):
         with pytest.raises(EmptyCollectionException):
             CompositeMutation([])
+
+
+class TestNonUniformMutation:
+    @pytest.mark.parametrize(
+        "iteration, direction, expected",
+        [
+            (0, 0.0, 0.8),  # 0.2 + 0.8 * (1 - 0.25)
+            (50, 0.0, 0.6),  # 0.2 + 0.8 * (1 - 0.25 ** 0.5)
+            (50, 1.0, 0.1),  # 0.2 - 0.2 * (1 - 0.25 ** 0.5)
+            (100, 0.0, 0.2),  # no perturbation at the last iteration
+        ],
+    )
+    def test_should_reduce_the_perturbation_as_iterations_advance(
+        self, iteration, direction, expected
+    ):
+        # Random draws: mutate the variable, direction, magnitude
+        rng = Mock()
+        rng.random.side_effect = [0.0, direction, 0.25]
+        mutation = NonUniformMutation(
+            probability=1.0, perturbation=1.0, max_iterations=100, rng=rng
+        )
+        mutation.set_current_iteration(iteration)
+        solution = FloatSolution([0.0], [1.0], 1)
+        solution.variables = [0.2]
+
+        mutation.execute(solution)
+
+        assert solution.variables[0] == pytest.approx(expected)
