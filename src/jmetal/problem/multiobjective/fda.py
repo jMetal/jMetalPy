@@ -25,8 +25,10 @@ class FDA(DynamicProblem, FloatProblem, ABC):
 
     def update(self, *args, **kwargs):
         counter: int = kwargs["COUNTER"]
-        self.time = (1.0 / self.nT) * floor(counter * 1.0 / self.tau_T)
-        self.problem_modified = True
+        new_time = (1.0 / self.nT) * floor(counter * 1.0 / self.tau_T)
+        if new_time != self.time:
+            self.time = new_time
+            self.problem_modified = True
 
     def the_problem_has_changed(self) -> bool:
         return self.problem_modified
