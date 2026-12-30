@@ -159,9 +159,10 @@ class FDA3(FDA):
 
     def evaluate(self, solution: FloatSolution) -> FloatSolution:
         g = self.__eval_g(solution, self.limitInfII)
-        h = self.__eval_h(solution.variables[0], g)
+        f = self.__eval_f(solution, self.limitInfI, self.limitSupI)
+        h = self.__eval_h(f, g)
 
-        solution.objectives[0] = self.__eval_f(solution, self.limitInfI, self.limitSupI)
+        solution.objectives[0] = f
         solution.objectives[1] = g * h
 
         return solution
@@ -285,7 +286,7 @@ class FDA5(FDA):
 
     def __eval_g(self, solution: FloatSolution, lower_limit: int):
         gt = abs(sin(0.5 * pi * self.time))
-        g = sum([pow(v - gt, 2) for v in solution.variables[lower_limit:]])
+        g = gt + sum([pow(v - gt, 2) for v in solution.variables[lower_limit:]])
 
         return g
 
