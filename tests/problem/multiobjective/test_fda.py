@@ -1,16 +1,31 @@
-"""Pareto fronts of the dynamic problems FDA3 and FDA5.
+"""Definitions of the dynamic problems FDA2, FDA2Mod, FDA3 and FDA5.
 
 The expected fronts follow from the definitions in Farina, Deb and Amato, IEEE Transactions on
 Evolutionary Computation 8(5), 2004, https://doi.org/10.1109/TEVC.2004.831456.
+FDA2 and FDA2Mod are also compared with the reference values of jMetal, whose random variables
+exercise every group of variables.
 """
 
+import csv
 from math import pi, sin, sqrt
+from pathlib import Path
 
 import pytest
 
-from jmetal.problem.multiobjective.fda import FDA3, FDA5
+from jmetal.problem.multiobjective.fda import FDA2, FDA3, FDA5, FDA2Mod
 
 TIMES = [0.0, 0.3, 0.5, 1.0]
+REFERENCE_VALUES = Path(__file__).parent / "fda2_reference_values.csv"
+
+
+def read_reference_values(name: str) -> list[tuple[float, list[float], list[float]]]:
+    """Read the (time, variables, objectives) rows of a problem."""
+    with REFERENCE_VALUES.open() as file:
+        rows = [row for row in csv.reader(file) if row[0] == name]
+    return [
+        (int(row[1]) / 10, [float(v) for v in row[3:-2]], [float(v) for v in row[-2:]])
+        for row in rows
+    ]
 
 
 def evaluate_optimal_solution(problem, time: float, position: list[float]) -> list[float]:
@@ -21,6 +36,54 @@ def evaluate_optimal_solution(problem, time: float, position: list[float]) -> li
     size = problem.number_of_variables() - len(position)
     solution.variables = position + [distance] * size
     return problem.evaluate(solution).objectives
+
+
+class TestFDA2:
+    @pytest.mark.parametrize("time, variables, expected", read_reference_values("FDA2"))
+    def test_should_match_the_reference_values_of_jmetal(self, time, variables, expected):
+        problem = FDA2(len(variables))
+        problem.time = time
+        solution = problem.create_solution()
+        solution.variables = variables
+
+        objectives = problem.evaluate(solution).objectives
+
+        assert list(objectives) == pytest.approx(expected)
+
+    def test_should_raise_error_with_fewer_than_three_variables(self):
+        with pytest.raises(ValueError):
+            FDA2(2)
+
+
+class TestFDA2Mod:
+    @pytest.mark.parametrize("time, variables, expected", read_reference_values("FDA2Mod"))
+    def test_should_match_the_reference_values_of_jmetal(self, time, variables, expected):
+        problem = FDA2Mod(len(variables))
+        problem.time = time
+        solution = problem.create_solution()
+        solution.variables = variables
+
+        objectives = problem.evaluate(solution).objectives
+
+        assert list(objectives) == pytest.approx(expected)
+
+    @pytest.mark.parametrize("time", TIMES)
+    @pytest.mark.parametrize("x", [0.2, 0.9, 1.0])
+    def test_should_place_optimal_solutions_on_the_pareto_front(self, time, x):
+        """The optimum has x_II = 0 and x_III = -1."""
+        problem = FDA2Mod()
+        problem.time = time
+        solution = problem.create_solution()
+        solution.variables = [x] + 15 * [0.0] + 15 * [-1.0]
+
+        f1, f2 = problem.evaluate(solution).objectives
+
+        assert f1 == x
+        assert f2 == pytest.approx(1.0 - x ** (0.2 + 4.8 * time**2))
+
+    def test_should_raise_error_with_fewer_than_three_variables(self):
+        with pytest.raises(ValueError):
+            FDA2Mod(2)
 
 
 class TestFDA3:
