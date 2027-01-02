@@ -182,5 +182,7 @@ class Binh2(FloatProblem):
         constraints[0] = -1.0 * (x[0] - 5) * (x[0] - 5) - x[1] * x[1] + 25.0
         constraints[1] = (x[0] - 8) * (x[0] - 8) + (x[1] + 3) * (x[1] + 3) - 7.7
 
+        solution.constraints = constraints
+
     def name(self):
         return "Binh2"
