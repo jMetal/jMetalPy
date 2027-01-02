@@ -1,7 +1,10 @@
 import unittest
 from math import pi
 
-from jmetal.problem.multiobjective.constrained import Srinivas, Tanaka
+import pytest
+
+from jmetal.problem.multiobjective.constrained import Binh2, Srinivas, Tanaka
+from jmetal.util.constraint_handling import is_feasible
 
 
 class SrinivasTestCases(unittest.TestCase):
@@ -58,6 +61,28 @@ class TanakaTestCases(unittest.TestCase):
     def test_should_get_name_return_the_right_name(self):
         problem = Tanaka()
         self.assertEqual("Tanaka", problem.name())
+
+
+class TestBinh2:
+    @pytest.mark.parametrize(
+        ("variables", "expected_constraints", "expected_feasible"),
+        [
+            ([1.0, 1.0], [8.0, 57.3], True),
+            ([0.0, 3.0], [-9.0, 92.3], False),
+        ],
+    )
+    def test_should_evaluate_store_the_constraint_values(
+        self, variables: list[float], expected_constraints: list[float], expected_feasible: bool
+    ) -> None:
+        """A point inside and a point outside the first constraint keep their constraint values."""
+        problem = Binh2()
+        solution = problem.create_solution()
+        solution.variables = variables
+
+        problem.evaluate(solution)
+
+        assert solution.constraints == pytest.approx(expected_constraints)
+        assert is_feasible(solution) is expected_feasible
 
 
 if __name__ == "__main__":
